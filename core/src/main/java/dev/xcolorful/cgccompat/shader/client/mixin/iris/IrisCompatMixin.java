@@ -3,10 +3,12 @@ package dev.xcolorful.cgccompat.shader.client.mixin.iris;
 import dev.xcolorful.customgun.client.compat.iris.IrisCompat;
 import dev.xcolorful.customgun.client.init.registry.ClientRenderRegistry;
 import net.irisshaders.iris.api.v0.IrisApi;
-import net.irisshaders.iris.api.v0.IrisProgram;
 import net.irisshaders.iris.pathways.HandRenderer;
+import net.irisshaders.iris.pipeline.IrisPipelines;
+import net.irisshaders.iris.pipeline.programs.ShaderKey;
 import net.irisshaders.iris.shadows.ShadowRenderingState;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderPipelines;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -70,12 +72,30 @@ public class IrisCompatMixin {
      *     粒子/实体程序会读 {@code Normal}（激光的顶点格式 POSITION_COLOR_TEX_LIGHTMAP 没有该属性）
      *     并套用光影包自己的粒子调色，表现为颜色被冲掉、亮度全由光影包决定</li>
      * </ul>
+     * 另外还派 CGC 的 solid color 管线与目镜模板管线
+     * <ul>
+     *     <li>也派两条 solid color 管线 → {@code BASIC_COLOR}，以及目镜 INVERT 圆用的
+     *     {@code RenderPipelines.DEBUG_TRIANGLE_FAN} → {@code BASIC}
+     *     （Iris 只有 {@code DEBUG_LINE_STRIP} 的映射，不派会报 {@code Missing program}）</li>
+     *     <li>用 {@code IrisPipelines.assignPipeline} 直接指定 {@code ShaderKey}，不走
+     *     {@code IrisApi.assignPipeline}：后者先过 {@code ShaderKey.findBestMatch}，按顶点格式
+     *     <b>实例</b>挑 key。CGC 管线的格式与 Iris 的 key 不是同一实例（同元素、不同对象），
+     *     匹配不上会退化到「program 相同」的表里找第一张，并刷 Iris 警告；
+     *     {@code DEBUG_TRIANGLE_FAN} 更会被挑成 {@code BASIC_COLOR} 而不是 {@code BASIC}</li>
+     *     <li>{@code assignPipeline} 对已存在的映射抛 {@code IllegalStateException}，
+     *     所以 {@code DEBUG_TRIANGLE_FAN} 先查 {@code getPipeline} 再派</li>
+     * </ul>
      */
     @Inject(method = "registerRenderPipelines", at = @At("HEAD"))
-    private static void cgcc$assignLaserPipelines(CallbackInfo ci) {
-        IrisApi irisApi = IrisApi.getInstance();
+    private static void cgcc$assignRenderPipelines(CallbackInfo ci) {
+        IrisPipelines.assignPipeline(ClientRenderRegistry.CustomRenderType.SOLID_OPAQUE_COLOR_PIPELINE, ShaderKey.BASIC_COLOR);
+        IrisPipelines.assignPipeline(ClientRenderRegistry.CustomRenderType.SOLID_TRANSLUCENT_COLOR_PIPELINE, ShaderKey.BASIC_COLOR);
+        IrisPipelines.assignPipeline(ClientRenderRegistry.LaserBeamRenderState.LASER_BEAM_PIPELINE, ShaderKey.BEACON);
+        IrisPipelines.assignPipeline(ClientRenderRegistry.LaserBeamRenderState.LASER_BEAM_ENTITY_PIPELINE, ShaderKey.ENTITIES_EYES);
 
-        irisApi.assignPipeline(ClientRenderRegistry.LaserBeamRenderState.LASER_BEAM_PIPELINE, IrisProgram.BEACON_BEAM);
-        irisApi.assignPipeline(ClientRenderRegistry.LaserBeamRenderState.LASER_BEAM_ENTITY_PIPELINE, IrisProgram.EMISSIVE_ENTITIES);
+        // Iris 对已存在的映射会抛 IllegalStateException；正式版哪天补上这条映射后别再派一次
+        if (IrisPipelines.getPipeline(null, RenderPipelines.DEBUG_TRIANGLE_FAN) == null) {
+            IrisPipelines.assignPipeline(RenderPipelines.DEBUG_TRIANGLE_FAN, ShaderKey.BASIC);
+        }
     }
 }
