@@ -6,7 +6,12 @@
   "client": [
     "iris.IrisCompatMixin",
     "iris.IrisGlPipelineStencilMixin",
-    "iris.IrisVulkanPipelineStencilMixin"
+    "iris.IrisVulkanPipelineStencilMixin",
+    "iris.IrisVulkanFragmentLibraryStencilMixin",
+    "iris.IrisVulkanRenderPassStencilMixin",
+    "iris.IrisRenderFramebufferDepthViewMixin",
+    "iris.IrisCenterDepthSamplerViewMixin",
+    "iris.VulkanPipelineLibraryAccessor"
   ],
   "injectors": {
     "defaultRequire": 1
