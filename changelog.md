@@ -1,6 +1,9 @@
 ### 26.12
 
 #### 26.12.43
+26.2neoforge+:
+- Add mod icon to mod list sidebar
+
 26.4neoforge:
 - Port to Custom Gun Continued 26.12.43
 
