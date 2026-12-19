@@ -5,7 +5,8 @@
   "refmap": "cgccshaderclient.refmap.json",
   "client": [
     "iris.IrisCompatMixin",
-    "iris.GlFramebufferDepthStencilMixin"
+    "iris.IrisGlPipelineStencilMixin",
+    "iris.IrisVulkanPipelineStencilMixin"
   ],
   "injectors": {
     "defaultRequire": 1

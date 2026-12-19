@@ -1,16 +1,5 @@
 package dev.xcolorful.cgccompat.shader.client.mixin.iris;
 
-import com.mojang.renderpearl.api.textures.GpuTexture;
-import net.irisshaders.iris.gl.IrisRenderSystem;
-import net.irisshaders.iris.gl.framebuffer.GlFramebuffer;
-import org.lwjgl.opengl.GL30;
-import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Unique;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-
 /**
  * 让 Iris 挂 depth 附件时把 stencil 方面一并暴露出来
  * <ul>
@@ -30,37 +19,38 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * </ul>
  * 只对带 stencil 方面的纹理生效，depth-only（{@code DEPTH32}，例如阴影视差用的）保持原样
  */
-@Mixin(GlFramebuffer.class)
+@Deprecated(since = "26.4")
+//@Mixin(GlFramebuffer.class)
 public class GlFramebufferDepthStencilMixin {
 
-    /**
-     * {@code addDepthAttachment} 的入参只在 redirect 里拿不到，先暂存一份
-     * （渲染线程单线程调用，不需要同步）
-     */
-    @Unique
-    private GpuTexture cgcc$attachingDepthTexture;
-
-    @Inject(method = "addDepthAttachment(Lcom/mojang/renderpearl/api/textures/GpuTexture;)V", at = @At("HEAD"))
-    private void cgcc$captureDepthTexture(GpuTexture depthTexture, CallbackInfo ci) {
-        this.cgcc$attachingDepthTexture = depthTexture;
-    }
-
-    @Redirect(
-            method = "addDepthAttachment(Lcom/mojang/renderpearl/api/textures/GpuTexture;)V",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/irisshaders/iris/gl/IrisRenderSystem;framebufferTexture2D(IIIIII)V"
-            )
-    )
-    private void cgcc$attachDepthStencil(int fbo, int target, int attachment, int textureTarget, int texture, int level) {
-        GpuTexture depthTexture = this.cgcc$attachingDepthTexture;
-
-        int actualAttachment = attachment == GL30.GL_DEPTH_ATTACHMENT
-                && depthTexture != null
-                && depthTexture.getFormat().hasStencilAspect()
-                ? GL30.GL_DEPTH_STENCIL_ATTACHMENT
-                : attachment;
-
-        IrisRenderSystem.framebufferTexture2D(fbo, target, actualAttachment, textureTarget, texture, level);
-    }
+//    /**
+//     * {@code addDepthAttachment} 的入参只在 redirect 里拿不到，先暂存一份
+//     * （渲染线程单线程调用，不需要同步）
+//     */
+//    @Unique
+//    private GpuTexture cgcc$attachingDepthTexture;
+//
+//    @Inject(method = "addDepthAttachment(Lcom/mojang/renderpearl/api/textures/GpuTexture;)V", at = @At("HEAD"))
+//    private void cgcc$captureDepthTexture(GpuTexture depthTexture, CallbackInfo ci) {
+//        this.cgcc$attachingDepthTexture = depthTexture;
+//    }
+//
+//    @Redirect(
+//            method = "addDepthAttachment(Lcom/mojang/renderpearl/api/textures/GpuTexture;)V",
+//            at = @At(
+//                    value = "INVOKE",
+//                    target = "Lnet/irisshaders/iris/gl/IrisRenderSystem;framebufferTexture2D(IIIIII)V"
+//            )
+//    )
+//    private void cgcc$attachDepthStencil(int fbo, int target, int attachment, int textureTarget, int texture, int level) {
+//        GpuTexture depthTexture = this.cgcc$attachingDepthTexture;
+//
+//        int actualAttachment = attachment == GL30.GL_DEPTH_ATTACHMENT
+//                && depthTexture != null
+//                && depthTexture.getFormat().hasStencilAspect()
+//                ? GL30.GL_DEPTH_STENCIL_ATTACHMENT
+//                : attachment;
+//
+//        IrisRenderSystem.framebufferTexture2D(fbo, target, actualAttachment, textureTarget, texture, level);
+//    }
 }
